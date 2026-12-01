@@ -1,0 +1,17 @@
+{
+    "zig.testArgs": [
+        "build",
+        "test",
+        "-Dtest-file=${path}",
+        "-Dtest-filter=${filter}",
+        "--summary",
+        "all"
+    ],
+    "zig.debugTestArgs": [
+        "build",
+        "debug-test",
+        "-Dtest-file=${path}",
+        "-Dtest-filter=${filter}"
+    ],
+    "zig.debugAdapter": "lldb-dap"
+}
