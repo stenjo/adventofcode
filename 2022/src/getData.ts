@@ -16,11 +16,21 @@ export class AoCData {
 }
 export async function getData(url: string):Promise<any> {
     let body: string = ''
+        const session = process.env.AOC_SESSION;
+        if (!session) {
+            throw new Error('AOC_SESSION must contain your Advent of Code session cookie value');
+        }
+
+        const requestUrl = new URL(url);
+        if (requestUrl.origin !== 'https://adventofcode.com') {
+            throw new Error('Authenticated requests must use https://adventofcode.com');
+        }
+
         const response = await fetch(url, {
             method: 'GET',
             headers: { 
                 'Content-Type': 'application/text',
-                'Cookie': 'session=53616c7465645f5f4cabcf0b5ce7cb0a65272e4986565c64590e60731a70c59c529dc19b9fc43c3dc5df4bfd09dfa4c198f0c6caebd2c316b87000d307df6088'
+                'Cookie': `session=${session}`,
             },
         }).then((data) => {
 
@@ -28,9 +38,3 @@ export async function getData(url: string):Promise<any> {
         });
     return body;
 }
-let g = new AoCData(4);
-
-// console.log(g.GetString())
-let d = getData('https://adventofcode.com/2022/day/3/input')
-
-console.log(d);
