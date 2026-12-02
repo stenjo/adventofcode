@@ -3,9 +3,16 @@
     "tasks": [
         {
             "label": "Zig: Auto-test",
+            "detail": "Rerun every day's tests on each save",
             "type": "shell",
             "command": "zig build test --watch --summary new --error-style minimal_clear",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
             "isBackground": true,
+            "runOptions": {
+                "runOn": "folderOpen"
+            },
             "group": {
                 "kind": "test",
                 "isDefault": true
@@ -15,7 +22,60 @@
                 "panel": "dedicated",
                 "clear": true
             },
-            "problemMatcher": []
+            "problemMatcher": {
+                "owner": "zig",
+                "fileLocation": [
+                    "autoDetect",
+                    "${workspaceFolder}"
+                ],
+                "pattern": {
+                    "regexp": "^(.+?\\.zig):(\\d+):(\\d+): (error|note): (.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "severity": 4,
+                    "message": 5
+                },
+                "background": {
+                    "beginsPattern": "^\\S",
+                    "endsPattern": "^Build Summary"
+                }
+            }
+        },
+        {
+            "label": "Zig: Auto-test current file",
+            "detail": "Rerun only the open file's tests on each save",
+            "type": "shell",
+            "command": "zig build test --watch --summary new --error-style minimal_clear -Dtest-file=${file}",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "isBackground": true,
+            "group": "test",
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            },
+            "problemMatcher": {
+                "owner": "zig",
+                "fileLocation": [
+                    "autoDetect",
+                    "${workspaceFolder}"
+                ],
+                "pattern": {
+                    "regexp": "^(.+?\\.zig):(\\d+):(\\d+): (error|note): (.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "severity": 4,
+                    "message": 5
+                },
+                "background": {
+                    "beginsPattern": "^\\S",
+                    "endsPattern": "^Build Summary"
+                }
+            }
         }
     ]
 }
