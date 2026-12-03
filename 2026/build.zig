@@ -3,6 +3,7 @@ const std = @import("std");
 const days = [_][]const u8{
     "day01",
     "day02",
+    "day03",
     // new_day.sh adds days above this line
 };
 
