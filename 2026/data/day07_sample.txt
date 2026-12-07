@@ -1,0 +1,15 @@
+A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B
+X is -184,+196 from M
+Q is -184,+196 from M
+Q is between K and J
+P is -132,+217 from K
+J is +132,-217 from W
+R is between P and W
+R is +10,-41 from A
