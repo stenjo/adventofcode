@@ -59,8 +59,10 @@ fn parseOps(allocator: std.mem.Allocator, data: []const u8) ![]Op {
     return ops.toOwnedSlice(allocator);
 }
 
-/// Sum of every distinct value reachable from 0 with at most `presses` presses.
-fn sumReachable(allocator: std.mem.Allocator, ops: []const Op, presses: usize) !u64 {
+/// Sum of every distinct value reachable from 0. `presses` caps the number of presses
+/// (null: no cap, search until nothing new appears). A press whose result would exceed
+/// `max_value` has no effect, so that result is simply skipped.
+fn sumReachable(allocator: std.mem.Allocator, ops: []const Op, presses: ?usize, max_value: u64) !u64 {
     var seen: std.AutoHashMapUnmanaged(u64, void) = .empty;
     defer seen.deinit(allocator);
     var frontier: std.ArrayList(u64) = .empty;
@@ -70,12 +72,14 @@ fn sumReachable(allocator: std.mem.Allocator, ops: []const Op, presses: usize) !
     try frontier.append(allocator, 0);
 
     // Breadth-first: only values seen for the first time are expanded further.
-    for (0..presses) |_| {
+    var depth: usize = 0;
+    while (frontier.items.len > 0 and (presses == null or depth < presses.?)) : (depth += 1) {
         var next: std.ArrayList(u64) = .empty;
         errdefer next.deinit(allocator);
         for (frontier.items) |v| {
             for (ops) |op| {
                 const n = try op.apply(v);
+                if (n > max_value) continue;
                 if (!(try seen.getOrPut(allocator, n)).found_existing) try next.append(allocator, n);
             }
         }
@@ -92,13 +96,14 @@ fn sumReachable(allocator: std.mem.Allocator, ops: []const Op, presses: usize) !
 pub fn part1(allocator: std.mem.Allocator, data: []const u8) !u64 {
     const ops = try parseOps(allocator, data);
     defer allocator.free(ops);
-    return sumReachable(allocator, ops, 3);
+    return sumReachable(allocator, ops, 3, std.math.maxInt(u64));
 }
 
 pub fn part2(allocator: std.mem.Allocator, data: []const u8) !u64 {
-    _ = allocator;
-    _ = data;
-    return 0;
+    const ops = try parseOps(allocator, data);
+    defer allocator.free(ops);
+    // The display holds at most 4 digits; any number of presses.
+    return sumReachable(allocator, ops, null, 9999);
 }
 
 pub fn main() !void {
@@ -118,6 +123,6 @@ test "part 1 - sample" {
 
 test "part 2 - sample" {
     if (sample.len == 0) return error.SkipZigTest;
-    const expected: u64 = 0; // TODO: answer from the puzzle text
+    const expected: u64 = 35332647; // computed (cross-checked in Python), not from the puzzle text
     try std.testing.expectEqual(expected, try part2(std.testing.allocator, sample));
 }
