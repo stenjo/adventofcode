@@ -8,6 +8,7 @@ const days = [_][]const u8{
     "day05",
     "day06",
     "day07",
+    "day08",
     // new_day.sh adds days above this line
 };
 
