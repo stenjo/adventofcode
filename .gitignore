@@ -6,8 +6,9 @@
 **/node_modules/**
 **/coverage/**
 */ts/out/*
-.DS_Store
 2023/python/.coverage
 2023/python/lcov.info
 **/target/**
-2017/.DS_Store
+.DS_Store
+*/.DS_Store
+**/.DS_Store
