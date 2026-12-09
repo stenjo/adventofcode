@@ -9,6 +9,7 @@ const days = [_][]const u8{
     "day06",
     "day07",
     "day08",
+    "day09",
     // new_day.sh adds days above this line
 };
 
@@ -41,6 +42,36 @@ const Tests = struct {
     }
 };
 
+/// A ReleaseFast build of src/bench.zig around one day's module (see that file).
+fn addBench(
+    b: *std.Build,
+    comptime day: []const u8,
+    target: std.Build.ResolvedTarget,
+    aoc: *std.Build.Module,
+) *std.Build.Step.Compile {
+    const day_mod = b.createModule(.{
+        .root_source_file = b.path("src/" ++ day ++ ".zig"),
+        .target = target,
+        .optimize = .ReleaseFast,
+    });
+    day_mod.addImport("aoc", aoc);
+    day_mod.addAnonymousImport("input", .{ .root_source_file = b.path("data/" ++ day ++ ".txt") });
+    day_mod.addAnonymousImport("sample", .{ .root_source_file = b.path("data/" ++ day ++ "_sample.txt") });
+
+    const options = b.addOptions();
+    options.addOption([]const u8, "name", day);
+
+    const root = b.createModule(.{
+        .root_source_file = b.path("src/bench.zig"),
+        .target = target,
+        .optimize = .ReleaseFast,
+    });
+    root.addImport("day", day_mod);
+    root.addOptions("bench_options", options);
+    root.addAnonymousImport("input", .{ .root_source_file = b.path("data/" ++ day ++ ".txt") });
+    return b.addExecutable(.{ .name = "bench-" ++ day, .root_module = root });
+}
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
@@ -62,6 +93,15 @@ pub fn build(b: *std.Build) void {
     };
     tests.add("aoc", aoc);
 
+    // Benchmarks always use ReleaseFast, whatever -Doptimize says.
+    const bench_all = b.step("bench", "Benchmark every day (ReleaseFast)");
+    const bench_aoc = b.createModule(.{
+        .root_source_file = b.path("src/aoc.zig"),
+        .target = target,
+        .optimize = .ReleaseFast,
+    });
+    var bench_previous: ?*std.Build.Step = null;
+
     inline for (days) |day| {
         const mod = b.createModule(.{
             .root_source_file = b.path("src/" ++ day ++ ".zig"),
@@ -73,9 +113,24 @@ pub fn build(b: *std.Build) void {
         mod.addAnonymousImport("sample", .{ .root_source_file = b.path("data/" ++ day ++ "_sample.txt") });
 
         const exe = b.addExecutable(.{ .name = day, .root_module = mod });
-        b.step(day, "Run " ++ day).dependOn(&b.addRunArtifact(exe).step);
+        const run = b.addRunArtifact(exe);
 
         tests.add(day, mod);
+
+        const bench = addBench(b, day, target, bench_aoc);
+        b.step("bench-" ++ day, "Benchmark " ++ day).dependOn(&b.addRunArtifact(bench).step);
+
+        // `zig build dayXX` prints the answers, then a short ReleaseFast timing of each part.
+        const quick_bench = b.addRunArtifact(bench);
+        quick_bench.addArg("--quick");
+        quick_bench.step.dependOn(&run.step);
+        b.step(day, "Run " ++ day ++ " and time it").dependOn(&quick_bench.step);
+        // `zig build bench` runs the days one after the other, not in parallel, so they do
+        // not slow each other down.
+        const in_sequence = b.addRunArtifact(bench);
+        if (bench_previous) |previous| in_sequence.step.dependOn(previous);
+        bench_all.dependOn(&in_sequence.step);
+        bench_previous = &in_sequence.step;
     }
 
     if (!tests.matched) {
